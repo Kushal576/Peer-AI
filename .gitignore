@@ -5,6 +5,10 @@ ips
 *.pth
 *.npy
 *.pdf
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+runs/
 
 export*.py
-test*

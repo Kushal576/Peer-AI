@@ -4,7 +4,7 @@ import torch
 import torchvision
 
 
-def fetch_dataset():
+def fetch_dataset(root="./data"):
     """ Collect MNIST """
     transform = torchvision.transforms.Compose([
         torchvision.transforms.ToTensor(),
@@ -12,11 +12,11 @@ def fetch_dataset():
     ])
 
     train_data = torchvision.datasets.MNIST(
-        './data', train=True, download=True, transform=transform
+        root, train=True, download=True, transform=transform
     )
 
     test_data = torchvision.datasets.MNIST(
-        './data', train=False, download=True, transform=transform
+        root, train=False, download=True, transform=transform
     )
 
     return train_data, test_data
@@ -95,3 +95,16 @@ def noniid_partition_loader(
         for x in client_data
     ]
     return client_loader
+
+
+def mnist_tensors(root="./data"):
+    """MNIST as in-memory tensors: ((x_train, y_train), (x_test, y_test))."""
+    train_data, test_data = fetch_dataset(root)
+    return data_to_tensor(train_data), data_to_tensor(test_data)
+
+
+def iid_split(x, y, n_clients, seed=0):
+    """Shuffle once with a fixed seed and give each client an equal share."""
+    g = torch.Generator().manual_seed(seed)
+    perm = torch.randperm(len(x), generator=g)
+    return [torch.utils.data.TensorDataset(x[idx], y[idx]) for idx in perm.chunk(n_clients)]

@@ -24,6 +24,3 @@ class MLP(nn.Module):
         return x
 
         # [[784], [200], [200], [10]]
-
-print(MLP())
-print(num_params(MLP()))

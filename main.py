@@ -1,11 +1,14 @@
-from network.app import app, check_peer_availability
-from model.__main__ import main as model_main
+"""Run one PeerAI node. Its role and peers come from environment variables
+or a .env file next to this script (see .env.example)."""
+import os
 import threading
 
+import dotenv
 
-def application(environ, start_resp):
-    # Start the thread for checking peer availability
-    threading.Thread(target=check_peer_availability).start()
-    threading.Thread(target=model_main).start()
-    # Run Flask app
-    app.run()
+dotenv.load_dotenv()
+
+from network.app import app, check_peer_availability  # noqa: E402
+
+if __name__ == "__main__":
+    threading.Thread(target=check_peer_availability, daemon=True).start()
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "8000")), threaded=True)

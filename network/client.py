@@ -1,15 +1,24 @@
-import requests, csv, json
-from model.base import MLP
+import io
+
+import requests
 import torch
 
-def send_model_for_optimization(ip: str, model: MLP):
-    # print(str(model.state_dict()))
-    torch.save(model, "model.pth")
-    files = {'file': open('model.pth', 'rb')}
-    resp = requests.post("http://{}/receive_model".format(ip), files=files)
-    if resp.status_code == 200:
-        return True
-    
-    return False
 
-    
+def state_dict_to_bytes(state_dict):
+    buf = io.BytesIO()
+    torch.save(state_dict, buf)
+    return buf.getvalue()
+
+
+def state_dict_from_bytes(data):
+    """weights_only=True accepts tensors only, so a peer cannot send pickled
+    code that would run on this node."""
+    return torch.load(io.BytesIO(data), weights_only=True)
+
+
+def send_model(peer: str, state_dict, **fields):
+    """POST a model's weights, plus string fields, to a peer's /receive_model."""
+    resp = requests.post(f"http://{peer}/receive_model",
+                         files={"file": ("model.pt", state_dict_to_bytes(state_dict))},
+                         data={k: str(v) for k, v in fields.items()}, timeout=120)
+    return resp.status_code == 200
